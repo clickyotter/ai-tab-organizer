@@ -11,6 +11,7 @@ import type {
   UiLanguage,
 } from '@/lib/settings/types';
 import { findPreset, LLM_PRESETS, originFromBaseUrl } from '@/lib/llm/presets';
+import { createLlmFormState, type LlmFormState } from './llmForm';
 
 type RuleMatchType = DomainRule['matchType'];
 
@@ -50,14 +51,6 @@ const input =
 const btn =
   'rounded-md border border-ink-700 bg-ink-900 px-2.5 py-1 text-xs text-neutral-300 transition hover:border-brass-500/60 hover:text-neutral-100 disabled:opacity-40 disabled:hover:border-ink-700 disabled:hover:text-neutral-300';
 
-interface LlmFormState {
-  preset: string;
-  baseUrl: string;
-  model: string;
-  apiKey: string;
-  temperature: string;
-}
-
 export default function App() {
   const [rules, setRules] = useState<DomainRule[] | null>(null);
   const [categories, setCategories] = useState<string[] | null>(null);
@@ -85,7 +78,7 @@ export default function App() {
   });
 
   // M3：AI 模型配置
-  const [llm, setLlm] = useState<LlmFormState | null>(null);
+  const [llm, setLlm] = useState<LlmFormState>(() => createLlmFormState(null));
   const [usage, setUsage] = useState<LlmUsageStats | null>(null);
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<{ ok: boolean; text: string } | null>(null);
@@ -121,17 +114,7 @@ export default function App() {
         setCollapsedMode(ui.collapsedTitleMode);
         setMinGroupSize(ui.minGroupSizeForRules);
         setAutoOrganize(ui.autoOrganize);
-        setLlm(
-          cfg
-            ? {
-                preset: cfg.preset,
-                baseUrl: cfg.baseUrl,
-                model: cfg.model,
-                apiKey: cfg.apiKey ?? '',
-                temperature: cfg.temperature !== undefined ? String(cfg.temperature) : '',
-              }
-            : { preset: 'deepseek', baseUrl: '', model: '', apiKey: '', temperature: '' },
-        );
+        setLlm(createLlmFormState(cfg));
       } catch (e) {
         fail(e);
       }
