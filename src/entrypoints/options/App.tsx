@@ -397,10 +397,13 @@ export default function App() {
     setTesting(true);
     setTestResult(null);
     try {
-      const r = await sendRequest<{ ok: boolean; latencyMs: number; error?: string }>({
-        type: 'testLlmConnection',
-        config: payload,
-      });
+      const r = await sendRequest<{ ok: boolean; latencyMs: number; error?: string }>(
+        {
+          type: 'testLlmConnection',
+          config: payload,
+        },
+        { timeoutMs: 20_000 },
+      );
       setTestResult(
         r.ok
           ? { ok: true, text: '连接成功，耗时 ' + r.latencyMs + 'ms' }

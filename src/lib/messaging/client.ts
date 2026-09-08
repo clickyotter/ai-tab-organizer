@@ -4,9 +4,26 @@ import { browser } from 'wxt/browser';
 import { resultSchema } from './protocol';
 import type { RequestInput } from './protocol';
 
-/** 发送请求并解包 Result；失败（后台返回错误或协议不合法）时抛错。 */
-export async function sendRequest<T = unknown>(req: RequestInput): Promise<T> {
-  const raw: unknown = await browser.runtime.sendMessage(req);
+export interface SendRequestOptions {
+  timeoutMs?: number;
+}
+
+/** 发送请求并解包 Result；失败（后台返回错误、超时或协议不合法）时抛错。 */
+export async function sendRequest<T = unknown>(req: RequestInput, options: SendRequestOptions = {}): Promise<T> {
+  const response = browser.runtime.sendMessage(req);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const raw: unknown =
+    options.timeoutMs === undefined
+      ? await response
+      : await Promise.race([
+          response,
+          new Promise<never>((_, reject) => {
+            timer = setTimeout(
+              () => reject(new Error('后台无响应，请重新加载插件后重试')),
+              options.timeoutMs,
+            );
+          }),
+        ]).finally(() => clearTimeout(timer));
   const result = resultSchema.parse(raw);
   if (!result.ok) throw new Error(result.error);
   return result.data as T;
